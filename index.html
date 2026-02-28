@@ -1,0 +1,1403 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Decider Randomizer</title>
+  <style>
+    :root{
+      --bg: #0b0d12;
+      --card: rgba(255,255,255,0.06);
+      --card2: rgba(255,255,255,0.09);
+      --text: rgba(255,255,255,0.92);
+      --muted: rgba(255,255,255,0.68);
+      --border: rgba(255,255,255,0.14);
+      --shadow: 0 20px 70px rgba(0,0,0,0.55);
+      --radius: 22px;
+    }
+    *{ box-sizing: border-box; }
+    body{
+      margin:0;
+      min-height:100svh;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 600px at 20% -10%, rgba(255, 90, 138, 0.28), transparent 60%),
+        radial-gradient(900px 600px at 90% 10%, rgba(107, 214, 255, 0.20), transparent 55%),
+        radial-gradient(1000px 800px at 60% 120%, rgba(150, 255, 158, 0.12), transparent 60%),
+        var(--bg);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:18px;
+    }
+    .wrap{ width: min(820px, 100%); display:flex; flex-direction:column; gap:14px; }
+    header{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+      padding: 2px 2px 0;
+    }
+    .title{ display:flex; flex-direction:column; gap:6px; }
+    h1{ margin:0; font-size: 22px; letter-spacing: 0.2px; line-height:1.1; }
+    .sub{ margin:0; color: var(--muted); font-size: 14px; line-height:1.3; }
+
+    .top-actions{
+      display:flex;
+      flex-direction:column;
+      align-items:flex-end;
+      gap:8px;
+      min-width: 170px;
+    }
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:10px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      font-size: 12px;
+      color: var(--muted);
+      user-select:none;
+      text-align:right;
+    }
+    .pill small{ opacity:0.9; }
+
+    .card{
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+      overflow:hidden;
+    }
+    .main{ padding:16px; display:flex; flex-direction:column; gap:14px; }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap:10px;
+    }
+    .qcard{
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.05);
+      border-radius: 18px;
+      padding: 12px;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+    }
+    .qtitle{ font-size: 13px; color: var(--muted); }
+
+    .select-wrap{ position:relative; display:inline-flex; align-items:center; width:100%; }
+    select{
+      width:100%;
+      appearance:none; -webkit-appearance:none;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      padding: 11px 38px 11px 12px;
+      font-size: 14px;
+      outline:none;
+    }
+    .select-wrap:after{
+      content:"▾";
+      position:absolute;
+      right:12px;
+      color: var(--muted);
+      pointer-events:none;
+      font-size: 14px;
+      transform: translateY(-1px);
+    }
+
+    .btn{
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.10);
+      color: var(--text);
+      padding: 12px 14px;
+      border-radius: 16px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      cursor:pointer;
+      transition: transform 0.08s ease, background 0.2s ease, border-color 0.2s ease;
+      user-select:none;
+      white-space: nowrap;
+    }
+    .btn:active{ transform: scale(0.98); }
+    .btn:hover{ background: rgba(255,255,255,0.14); }
+    .btn.secondary{ background: rgba(255,255,255,0.06); font-weight: 650; color: var(--muted); }
+
+    .row{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+    }
+    .row.right{ justify-content:flex-end; }
+
+    .slot{
+      position:relative;
+      height: 122px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: rgba(0,0,0,0.22);
+      overflow:hidden;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding: 14px;
+    }
+    .slot:before, .slot:after{
+      content:"";
+      position:absolute;
+      left:0; right:0;
+      height: 36px;
+      pointer-events:none;
+      z-index: 2;
+    }
+    .slot:before{
+      top:0;
+      background: linear-gradient(to bottom, rgba(11,13,18,0.95), rgba(11,13,18,0));
+    }
+    .slot:after{
+      bottom:0;
+      background: linear-gradient(to top, rgba(11,13,18,0.95), rgba(11,13,18,0));
+    }
+    .slot-inner{
+      width:100%;
+      max-width: 700px;
+      text-align:center;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      align-items:center;
+      justify-content:center;
+    }
+    .slot-label{
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+    .slot-text{
+      font-size: 22px;
+      line-height: 1.2;
+      font-weight: 820;
+      padding: 0 6px;
+      word-break: break-word;
+    }
+
+    .status{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .muted{ color: var(--muted); font-size: 12px; }
+    .filters{ padding-top: 2px; }
+
+    .history{
+      border-top: 1px solid var(--border);
+      background: rgba(255,255,255,0.03);
+      padding: 14px 16px 16px;
+    }
+    .history h2{
+      margin:0 0 10px;
+      font-size: 14px;
+      color: var(--muted);
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+    }
+    .history-list{
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      max-height: 240px;
+      overflow:auto;
+      padding-right: 4px;
+    }
+    .hist-item{
+      border: 1px solid var(--border);
+      background: var(--card2);
+      border-radius: 16px;
+      padding: 10px 12px;
+      display:flex;
+      flex-direction:column;
+      gap:4px;
+    }
+    .hist-top{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:8px;
+      flex-wrap:wrap;
+    }
+    .hist-text{ font-weight: 750; font-size: 14px; line-height:1.25; }
+    .hist-meta{ color: var(--muted); font-size: 12px; }
+
+    .toast{
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.6);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      backdrop-filter: blur(10px);
+      opacity: 0;
+      pointer-events:none;
+      transition: opacity .18s ease, transform .18s ease;
+      z-index: 9998;
+      text-align:center;
+      max-width: min(92vw, 640px);
+    }
+    .toast.show{
+      opacity: 1;
+      transform: translateX(-50%) translateY(-4px);
+    }
+
+    /* Password gate overlay */
+    .gate{
+      position:fixed;
+      inset:0;
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding: 18px;
+      background:
+        radial-gradient(900px 700px at 30% -10%, rgba(255, 90, 138, 0.32), transparent 60%),
+        radial-gradient(900px 700px at 90% 10%, rgba(107, 214, 255, 0.24), transparent 55%),
+        rgba(0,0,0,0.78);
+      backdrop-filter: blur(10px);
+      z-index: 9999;
+    }
+    .gate .gate-card{
+      width: min(520px, 100%);
+      border-radius: 26px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+    .gate h3{ margin:0 0 8px; font-size: 18px; }
+    .gate p{ margin:0 0 14px; color: var(--muted); font-size: 14px; line-height:1.4; }
+    .gate .row{ display:flex; gap:10px; align-items:center; justify-content:space-between; }
+    .gate input{
+      flex:1;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      padding: 12px 12px;
+      font-size: 15px;
+      outline:none;
+    }
+    .gate .error{
+      margin-top: 10px;
+      color: rgba(255, 180, 180, 0.95);
+      font-size: 13px;
+      display:none;
+    }
+    .mini{
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 10px;
+      line-height:1.35;
+    }
+
+    /* Result modal */
+    .modal{
+      position:fixed;
+      inset:0;
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding: 18px;
+      background: rgba(0,0,0,0.62);
+      backdrop-filter: blur(10px);
+      z-index: 9997;
+    }
+    .modal .mcard{
+      width: min(700px, 100%);
+      border-radius: 26px;
+      background: rgba(255,255,255,0.10);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .modal .mhead{
+      padding: 14px 16px;
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255,255,255,0.04);
+    }
+    .modal .mtitle{
+      font-size: 16px;
+      font-weight: 860;
+      line-height:1.2;
+      margin: 0;
+    }
+    .modal .msub{
+      margin: 0 0 6px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .modal .mclose{
+      padding: 10px 12px;
+      border-radius: 14px;
+    }
+    .modal .mbody{
+      padding: 14px 16px 16px;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+    .hero-line{
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.05);
+      border-radius: 18px;
+      padding: 12px;
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+    .hero-line .top{
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: 0.2px;
+      line-height:1.3;
+    }
+    .hero-line .big{
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.35;
+    }
+
+    .kv{
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.05);
+      border-radius: 18px;
+      padding: 12px;
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+    .k{
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.25px;
+    }
+    .v{
+      font-size: 14px;
+      font-weight: 720;
+      line-height:1.35;
+      word-break: break-word;
+    }
+
+    .cta-area{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      margin-top: 2px;
+    }
+    .price-line{
+      border: 1px dashed rgba(255,255,255,0.18);
+      background: rgba(0,0,0,0.18);
+      border-radius: 18px;
+      padding: 12px;
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+    .cta-btn{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      text-decoration:none;
+      width:100%;
+      text-align:center;
+    }
+
+    .yay-nay{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px;
+    }
+    .btn.yay{
+      background: rgba(255,255,255,0.14);
+      color: var(--text);
+      border-color: rgba(255,255,255,0.18);
+      font-weight: 860;
+    }
+    .btn.nay{
+      background: rgba(255,255,255,0.06);
+      color: var(--muted);
+      font-weight: 820;
+    }
+    .btn.danger{
+      background: rgba(255, 120, 120, 0.10);
+      border-color: rgba(255, 120, 120, 0.25);
+      color: rgba(255,255,255,0.88);
+      font-weight: 800;
+    }
+
+    /* Exhaustion modal (simple) */
+    .exhaust{
+      position:fixed;
+      inset:0;
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding: 18px;
+      background: rgba(0,0,0,0.70);
+      backdrop-filter: blur(10px);
+      z-index: 9996;
+    }
+    .exhaust .ecard{
+      width: min(560px, 100%);
+      border-radius: 26px;
+      background: rgba(255,255,255,0.10);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .exhaust .ebody{
+      padding: 16px;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+    .exhaust .etitle{
+      font-size: 18px;
+      font-weight: 900;
+      margin: 0;
+    }
+    .exhaust .etext{
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+    .exhaust .eactions{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      justify-content:flex-end;
+    }
+
+    @media (min-width: 560px){
+      h1{ font-size: 26px; }
+      .slot{ height: 140px; }
+      .slot-text{ font-size: 26px; }
+      .grid{ grid-template-columns: 1fr 1fr 1fr; }
+      .top-actions{ flex-direction:row; align-items:center; justify-content:flex-end; gap:10px; min-width: unset; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Password gate -->
+  <div class="gate" id="gate">
+    <div class="gate-card">
+      <h3>🔒 Enter password</h3>
+      <p>This is a basic gate (client-side). Use it for casual privacy, not real security.</p>
+      <div class="row">
+        <input id="pw" type="password" placeholder="Password" autocomplete="current-password" />
+        <button class="btn" id="pwBtn">Unlock</button>
+      </div>
+      <div class="error" id="pwErr">Wrong password. Try again.</div>
+      <div class="mini">Tip: change the password in the code whenever you want.</div>
+    </div>
+  </div>
+
+  <!-- Result modal -->
+  <div class="modal" id="modal">
+    <div class="mcard" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="mhead">
+        <div>
+          <p class="msub" id="modalSubtitle">Selected</p>
+          <p class="mtitle" id="modalTitle">—</p>
+        </div>
+        <button class="btn secondary mclose" id="modalClose" aria-label="Close modal">Close</button>
+      </div>
+      <div class="mbody" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Exhaustion modal -->
+  <div class="exhaust" id="exhaust">
+    <div class="ecard">
+      <div class="ebody">
+        <p class="etitle">uh-oh everything has been done 😅</p>
+        <p class="etext">You’ve accepted every item on the list. Want to reset and start over, or keep it as-is and add new ideas to the sheet?</p>
+        <div class="eactions">
+          <button class="btn secondary" id="exhaustNoReset">Don’t reset</button>
+          <button class="btn" id="exhaustReset">Reset Accepted</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <header>
+      <div class="title">
+        <h1>Decider Randomizer ✨</h1>
+        <p class="sub">Answer 3 questions, then let the universe decide.</p>
+      </div>
+
+      <div class="top-actions">
+        <button class="btn secondary" id="syncNowBtn" title="Fetch latest list from Google Sheets">Sync now</button>
+        <button class="btn secondary" id="resetAcceptedBtn" title="Clears accepted items only (best for testing)">Reset Accepted</button>
+        <button class="btn danger" id="resetEverythingBtn" title="Clears accepted items, history, last-picked, and last-synced time">Reset Everything</button>
+        <div class="pill" id="syncPill">
+          <span id="syncText">Not synced</span>
+          <small id="syncTime"></small>
+        </div>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="main">
+        <!-- Questions -->
+        <div class="grid">
+          <div class="qcard">
+            <div class="qtitle">Q1. Activity or eat?</div>
+            <div class="select-wrap"><select id="qCategory"></select></div>
+          </div>
+
+          <div class="qcard">
+            <div class="qtitle">Q2. Dubai, outside Dubai, or either?</div>
+            <div class="select-wrap"><select id="qLocation"></select></div>
+          </div>
+
+          <div class="qcard">
+            <div class="qtitle">Q3. What’s the budget per person?</div>
+            <div class="select-wrap">
+              <select id="qBudget">
+                <option value="__any__">Any</option>
+                <option value="lt100">Less than 100</option>
+                <option value="lt200">Less than 200</option>
+                <option value="lt300">Less than 300</option>
+                <option value="gte300">More than 300</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <button class="btn" id="randomizeBtn">Randomize 🎰</button>
+          <div class="row right" style="gap:10px">
+            <button class="btn secondary" id="detailsBtn">View details</button>
+            <button class="btn secondary" id="copyBtn">Copy result</button>
+          </div>
+        </div>
+
+        <div class="slot" aria-live="polite" aria-atomic="true">
+          <div class="slot-inner">
+            <div class="slot-label" id="slotLabel">Result</div>
+            <div class="slot-text" id="slotText">Sync your list, answer the questions, then tap “Randomize”</div>
+          </div>
+        </div>
+
+        <div class="status">
+          <div id="poolStatus">Pool: —</div>
+          <div class="muted filters" id="filterStatus">Filters: —</div>
+        </div>
+      </div>
+
+      <div class="history">
+        <h2>
+          History
+          <button class="btn secondary" id="clearHistoryBtn">Clear</button>
+        </h2>
+        <div class="history-list" id="historyList"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+/** =========================
+ *  CONFIG (EDIT THESE)
+ *  ========================= */
+const SHEET_CSV_URL = "PASTE_YOUR_PUBLISHED_CSV_URL_HERE";
+const BASIC_PASSWORD = "CHANGE_THIS_PASSWORD";
+
+/** =========================
+ *  Required columns (case-insensitive):
+ *  ID, Category, Location, Item, Budget
+ *  Display-only:
+ *  Take Me There (optional URL)
+ *  Any other columns will show in the modal if non-empty.
+ *  ========================= */
+const REQUIRED_FILTER_COLS = ["id", "category", "location", "item", "budget"];
+
+/** =========================
+ *  STORAGE KEYS
+ *  ========================= */
+const KEY_ROWS = "dr_rows_v4";
+const KEY_ACCEPTED = "dr_accepted_ids_v4";
+const KEY_HISTORY = "dr_history_v4";
+const KEY_UNLOCK = "dr_unlocked_v1";
+const KEY_LASTSYNC = "dr_last_sync_v4";
+const KEY_LASTPICK = "dr_last_pick_v4";
+const KEY_LAST_NAY = "dr_last_nay_v4"; // prevent immediate repeat after NAY
+
+/** =========================
+ *  DOM
+ *  ========================= */
+const syncNowBtn = document.getElementById("syncNowBtn");
+const resetAcceptedBtn = document.getElementById("resetAcceptedBtn");
+const resetEverythingBtn = document.getElementById("resetEverythingBtn");
+
+const syncText = document.getElementById("syncText");
+const syncTime = document.getElementById("syncTime");
+
+const randomizeBtn = document.getElementById("randomizeBtn");
+const detailsBtn = document.getElementById("detailsBtn");
+const copyBtn = document.getElementById("copyBtn");
+
+const slotText = document.getElementById("slotText");
+const slotLabel = document.getElementById("slotLabel");
+const poolStatus = document.getElementById("poolStatus");
+const filterStatus = document.getElementById("filterStatus");
+
+const historyList = document.getElementById("historyList");
+const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+
+const qCategory = document.getElementById("qCategory");
+const qLocation = document.getElementById("qLocation");
+const qBudget = document.getElementById("qBudget");
+
+const toast = document.getElementById("toast");
+
+// Password gate
+const gate = document.getElementById("gate");
+const pw = document.getElementById("pw");
+const pwBtn = document.getElementById("pwBtn");
+const pwErr = document.getElementById("pwErr");
+
+// Result modal
+const modal = document.getElementById("modal");
+const modalTitle = document.getElementById("modalTitle");
+const modalSubtitle = document.getElementById("modalSubtitle");
+const modalBody = document.getElementById("modalBody");
+const modalClose = document.getElementById("modalClose");
+
+// Exhaustion
+const exhaust = document.getElementById("exhaust");
+const exhaustReset = document.getElementById("exhaustReset");
+const exhaustNoReset = document.getElementById("exhaustNoReset");
+
+/** =========================
+ *  STATE
+ *  ========================= */
+let rows = [];                // array of row objects (header keys normalized)
+let animating = false;
+let lastPickedRow = null;     // last picked row (object)
+
+/** =========================
+ *  BASIC PASSWORD GATE
+ *  ========================= */
+function isUnlocked(){ return sessionStorage.getItem(KEY_UNLOCK) === "1"; }
+function unlock(){ sessionStorage.setItem(KEY_UNLOCK, "1"); }
+function showGate(){
+  gate.style.display = "flex";
+  setTimeout(() => pw.focus(), 80);
+}
+function hideGate(){
+  gate.style.display = "none";
+  pw.value = "";
+  pwErr.style.display = "none";
+}
+function initGate(){
+  if (!isUnlocked()) showGate();
+  pwBtn.addEventListener("click", () => {
+    if (pw.value === BASIC_PASSWORD){
+      unlock();
+      hideGate();
+      toastMsg("Unlocked ✅");
+    } else {
+      pwErr.style.display = "block";
+      toastMsg("Wrong password ❌");
+      pw.select();
+    }
+  });
+  pw.addEventListener("keydown", (e) => { if (e.key === "Enter") pwBtn.click(); });
+}
+
+/** =========================
+ *  HELPERS
+ *  ========================= */
+function toastMsg(msg){
+  toast.textContent = msg;
+  toast.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => toast.classList.remove("show"), 1200);
+}
+function safeGet(key, fallback){
+  try{ const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
+  catch{ return fallback; }
+}
+function safeSet(key, value){ localStorage.setItem(key, JSON.stringify(value)); }
+function nowStamp(){
+  const d = new Date();
+  return d.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+function esc(s){
+  return String(s ?? "").replace(/[&<>"']/g, ch => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[ch]));
+}
+function uniqSorted(arr){
+  return Array.from(new Set(arr.map(v => String(v ?? "").trim()).filter(v => v !== "")))
+    .sort((a,b) => a.localeCompare(b));
+}
+function looksLikeUrl(v){
+  const s = String(v || "").trim();
+  return /^https?:\/\/\S+$/i.test(s);
+}
+function normalizeHeader(h){ return String(h || "").trim().toLowerCase(); }
+
+/** Budget parsing: supports "250", "AED 250", "250 AED", "250.50" etc. */
+function parseBudgetNumber(raw){
+  const s = String(raw ?? "").trim();
+  if (!s) return null;
+  // replace commas, grab first number (int/float)
+  const cleaned = s.replace(/,/g, "");
+  const m = cleaned.match(/(\d+(\.\d+)?)/);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** =========================
+ *  CSV PARSER (header-based)
+ *  ========================= */
+function parseCSV(csvText){
+  const out = [];
+  let i=0, field="", row=[], inQuotes=false;
+
+  while(i < csvText.length){
+    const c = csvText[i];
+
+    if (c === '"'){
+      if (inQuotes && csvText[i+1] === '"'){ field += '"'; i+=2; continue; }
+      inQuotes = !inQuotes; i++; continue;
+    }
+
+    if (!inQuotes && (c === "," || c === "\n" || c === "\r")){
+      if (c === "\r" && csvText[i+1] === "\n"){ i++; }
+      row.push(field);
+      field = "";
+
+      if (c === "\n" || c === "\r"){
+        if (row.some(v => String(v).trim() !== "")) out.push(row);
+        row = [];
+      }
+      i++;
+      continue;
+    }
+
+    field += c;
+    i++;
+  }
+
+  row.push(field);
+  if (row.some(v => String(v).trim() !== "")) out.push(row);
+  return out;
+}
+
+function csvToObjects(csvText){
+  const matrix = parseCSV(csvText);
+  if (!matrix.length) return [];
+
+  const headers = matrix[0].map(normalizeHeader);
+  const missing = REQUIRED_FILTER_COLS.filter(req => !headers.includes(req));
+  if (missing.length){
+    throw new Error("Missing required columns: " + missing.join(", "));
+  }
+
+  const objs = [];
+  for (let r = 1; r < matrix.length; r++){
+    const cols = matrix[r];
+    const obj = {};
+    headers.forEach((h, idx) => obj[h] = String(cols[idx] ?? "").trim());
+    if (!obj["id"] || !obj["item"]) continue;
+    // normalize budget to a number for filtering, but keep raw for display
+    obj["_budget_num"] = parseBudgetNumber(obj["budget"]);
+    objs.push(obj);
+  }
+  return objs;
+}
+
+/** =========================
+ *  QUESTIONS + FILTERING
+ *  ========================= */
+function setSelectOptions(selectEl, options, anyLabel){
+  const opts = [`<option value="__any__">${esc(anyLabel)}</option>`]
+    .concat(options.map(o => `<option value="${esc(o)}">${esc(o)}</option>`));
+  selectEl.innerHTML = opts.join("");
+}
+
+function initQuestionOptions(){
+  const cats = uniqSorted(rows.map(r => r["category"]));
+  setSelectOptions(qCategory, cats, "Any (Activity or Eat)");
+
+  // Location question uses UI options; sheet contains "Dubai" or "Outside Dubai"
+  qLocation.innerHTML = [
+    `<option value="either">Either</option>`,
+    `<option value="dubai">Dubai</option>`,
+    `<option value="outside dubai">Outside Dubai</option>`
+  ].join("");
+
+  updateFilterStatus();
+}
+
+function currentAnswers(){
+  return {
+    category: qCategory.value,
+    location: qLocation.value,
+    budget: qBudget.value
+  };
+}
+
+function locationMatches(rowLoc, chosen){
+  const loc = String(rowLoc || "").trim().toLowerCase();      // "dubai" or "outside dubai"
+  const c = String(chosen || "").trim().toLowerCase();        // "dubai" | "outside dubai" | "either"
+  if (c === "either") return true;
+  return loc === c;
+}
+
+function budgetMatches(budgetNum, selected){
+  if (selected === "__any__") return true;
+  if (budgetNum === null || budgetNum === undefined) return false;
+
+  switch(selected){
+    case "lt100": return budgetNum < 100;
+    case "lt200": return budgetNum < 200;
+    case "lt300": return budgetNum < 300;
+    case "gte300": return budgetNum >= 300; // 300 counts as "More than 300"
+    default: return true;
+  }
+}
+
+function getEligibleRows({excludeAccepted=true, excludeId=null} = {}){
+  const a = currentAnswers();
+  const accepted = new Set(safeGet(KEY_ACCEPTED, []));
+
+  return rows.filter(r => {
+    if (excludeId && r["id"] === excludeId) return false;
+    if (excludeAccepted && accepted.has(r["id"])) return false;
+
+    const catOk = (a.category === "__any__") ? true : (r["category"] === a.category);
+    const locOk = locationMatches(r["location"], a.location);
+    const budOk = budgetMatches(r["_budget_num"], a.budget);
+
+    return catOk && locOk && budOk;
+  });
+}
+
+function updateFilterStatus(){
+  const a = currentAnswers();
+  const parts = [
+    `Category: ${a.category === "__any__" ? "Any" : a.category}`,
+    `Location: ${a.location}`,
+    `Budget: ${a.budget === "__any__" ? "Any" : (a.budget === "gte300" ? "More than 300" : (a.budget === "lt100" ? "Less than 100" : a.budget === "lt200" ? "Less than 200" : "Less than 300"))}`
+  ];
+  filterStatus.textContent = `Filters: ${parts.join(" • ")}`;
+}
+
+function updatePoolStatus(){
+  const accepted = new Set(safeGet(KEY_ACCEPTED, []));
+  const allCount = rows.length;
+  const acceptedCount = accepted.size;
+
+  const eligibleNow = getEligibleRows({excludeAccepted:true}).length;
+  poolStatus.textContent = `Eligible now: ${eligibleNow} • Accepted: ${acceptedCount}/${allCount}`;
+}
+
+/** =========================
+ *  HISTORY
+ *  ========================= */
+function addHistory(entry){
+  const hist = safeGet(KEY_HISTORY, []);
+  hist.unshift(entry);
+  safeSet(KEY_HISTORY, hist.slice(0, 120));
+  renderHistory();
+}
+function renderHistory(){
+  const hist = safeGet(KEY_HISTORY, []);
+  if (!hist.length){
+    historyList.innerHTML = `<div class="hist-item"><div class="hist-text" style="color:rgba(255,255,255,0.65)">No history yet.</div></div>`;
+    return;
+  }
+  historyList.innerHTML = hist.map(h => `
+    <div class="hist-item">
+      <div class="hist-top">
+        <div class="hist-text">${esc(h.text)}</div>
+        <div class="hist-meta">${esc(h.when)}</div>
+      </div>
+      <div class="hist-meta">${esc(h.meta)}</div>
+    </div>
+  `).join("");
+}
+
+/** =========================
+ *  SLOT ANIMATION
+ *  ========================= */
+async function slotAnimate(candidates, finalText){
+  if (!candidates.length){
+    slotText.textContent = "No matches for those answers.";
+    return;
+  }
+
+  animating = true;
+  randomizeBtn.disabled = true;
+
+  const duration = 1650;
+  const start = performance.now();
+  let last = "";
+
+  function tick(now){
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    const interval = 45 + Math.floor(eased * 170);
+
+    if (!tick._next || now >= tick._next){
+      let next = candidates[Math.floor(Math.random() * candidates.length)];
+      if (candidates.length > 1 && next === last){
+        next = candidates[(candidates.indexOf(next) + 1) % candidates.length];
+      }
+      last = next;
+      slotText.textContent = next;
+      tick._next = now + interval;
+    }
+
+    if (t < 1){
+      requestAnimationFrame(tick);
+    } else {
+      slotText.textContent = finalText;
+      animating = false;
+      randomizeBtn.disabled = false;
+    }
+  }
+
+  requestAnimationFrame(tick);
+}
+
+/** =========================
+ *  RANDOM PICK LOGIC
+ *  - Exclude accepted IDs
+ *  - After NAY, exclude immediate previous ID once
+ *  ========================= */
+function allAccepted(){
+  const accepted = safeGet(KEY_ACCEPTED, []);
+  const sheetIds = new Set(rows.map(r => r["id"]));
+  const acceptedInSheet = accepted.filter(id => sheetIds.has(id));
+  return rows.length > 0 && acceptedInSheet.length >= rows.length;
+}
+
+function pickOneEligible(){
+  const lastNayId = safeGet(KEY_LAST_NAY, null);
+  let eligible = getEligibleRows({excludeAccepted:true, excludeId:lastNayId || null});
+
+  // If excluding lastNayId results in zero, allow it (but still obey accepted)
+  if (!eligible.length && lastNayId){
+    eligible = getEligibleRows({excludeAccepted:true, excludeId:null});
+  }
+
+  if (!eligible.length) return null;
+
+  const idx = Math.floor(Math.random() * eligible.length);
+  return eligible[idx];
+}
+
+/** =========================
+ *  MODALS
+ *  ========================= */
+function closeModal(){ modal.style.display = "none"; }
+function openModal(){ modal.style.display = "flex"; }
+function openExhaust(){ exhaust.style.display = "flex"; }
+function closeExhaust(){ exhaust.style.display = "none"; }
+
+/** =========================
+ *  FINAL RESULT MODAL RENDER
+ *  ========================= */
+function categoryFlavorText(cat){
+  const c = String(cat || "").toLowerCase();
+  if (c === "activity") return "a fun activity";
+  if (c === "eat") return "a lovely meal";
+  return "something fun";
+}
+
+function formatBudgetDisplay(row){
+  const raw = String(row["budget"] ?? "").trim();
+  const n = row["_budget_num"];
+  if (n !== null && n !== undefined){
+    // If raw already includes aed, keep raw. Else show AED n
+    const hasAed = /aed/i.test(raw);
+    return hasAed ? raw : `AED ${n}`;
+  }
+  return raw || "";
+}
+
+function openFinalResultModal(row){
+  if (!row) return;
+
+  lastPickedRow = row;
+  safeSet(KEY_LASTPICK, row["id"]);
+
+  modalSubtitle.textContent = `ID: ${row["id"]}`;
+  modalTitle.textContent = row["item"] || "—";
+
+  const flavor = categoryFlavorText(row["category"]);
+  const heroHtml = `
+    <div class="hero-line">
+      <div class="top">And the universe has spoken… ✨</div>
+      <div class="big">You’re going to <strong>${esc(row["item"])}</strong> for ${esc(flavor)}.</div>
+    </div>
+  `;
+
+  // Build key/value blocks for all non-empty columns except "take me there" and "budget" (handled later)
+  const hiddenKeys = new Set(["take me there", "budget", "_budget_num"]);
+  const keys = Object.keys(row || {});
+
+  const preferred = ["id", "category", "location", "item"];
+  const rest = keys
+    .filter(k => !preferred.includes(k))
+    .filter(k => !hiddenKeys.has(k))
+    .sort((a,b) => a.localeCompare(b));
+  const ordered = preferred.concat(rest);
+
+  const kvHtml = ordered.map(k => {
+    const val = String(row[k] ?? "").trim();
+    if (!val) return "";
+    if (k === "item") return "";
+    const label = k.toUpperCase();
+    const valueHtml = looksLikeUrl(val)
+      ? `<a href="${esc(val)}" target="_blank" rel="noopener noreferrer">${esc(val)}</a>`
+      : esc(val);
+    return `
+      <div class="kv">
+        <div class="k">${esc(label)}</div>
+        <div class="v">${valueHtml}</div>
+      </div>
+    `;
+  }).filter(Boolean).join("");
+
+  // Budget display (special)
+  const budgetDisplay = formatBudgetDisplay(row);
+  const budgetHtml = budgetDisplay ? `
+    <div class="price-line">
+      <div class="k">APPROX. PRICE PER PERSON</div>
+      <div class="v">${esc(budgetDisplay)}</div>
+    </div>
+  ` : "";
+
+  // CTA (special)
+  const linkVal = String(row["take me there"] ?? "").trim();
+  const ctaHtml = (linkVal && looksLikeUrl(linkVal)) ? `
+    <a class="btn cta-btn" href="${esc(linkVal)}" target="_blank" rel="noopener noreferrer">Take Me There</a>
+  ` : "";
+
+  // YAY/NAY
+  const actionsHtml = `
+    <div class="kv">
+      <div class="k">LET’S DO IT?</div>
+      <div class="yay-nay">
+        <button class="btn yay" id="yayBtn">YAY</button>
+        <button class="btn nay" id="nayBtn">NAY</button>
+      </div>
+      <div class="muted" style="margin-top:8px;">
+        YAY = locks it in (won’t repeat). NAY = re-roll (it can appear again later).
+      </div>
+    </div>
+  `;
+
+  const ctaArea = (budgetHtml || ctaHtml) ? `
+    <div class="cta-area">
+      ${budgetHtml}
+      ${ctaHtml}
+    </div>
+  ` : "";
+
+  modalBody.innerHTML = `
+    ${heroHtml}
+    ${kvHtml}
+    ${ctaArea}
+    ${actionsHtml}
+  `;
+
+  document.getElementById("yayBtn").addEventListener("click", () => acceptCurrentSelection());
+  document.getElementById("nayBtn").addEventListener("click", () => rejectAndReroll());
+
+  openModal();
+}
+
+function acceptCurrentSelection(){
+  if (!lastPickedRow) return;
+
+  const accepted = new Set(safeGet(KEY_ACCEPTED, []));
+  accepted.add(lastPickedRow["id"]);
+  safeSet(KEY_ACCEPTED, Array.from(accepted));
+
+  // Clear lastNay guard because we accepted
+  safeSet(KEY_LAST_NAY, null);
+
+  addHistory({
+    text: `✅ ${lastPickedRow["item"]}`,
+    when: nowStamp(),
+    meta: `YAY • ID ${lastPickedRow["id"]}`
+  });
+
+  toastMsg("Locked in ✅");
+  closeModal();
+  updatePoolStatus();
+
+  if (allAccepted()){
+    openExhaust();
+  }
+}
+
+async function rejectAndReroll(){
+  if (!lastPickedRow) return;
+
+  // Set lastNay guard to avoid immediate repeat
+  safeSet(KEY_LAST_NAY, lastPickedRow["id"]);
+
+  addHistory({
+    text: `↻ ${lastPickedRow["item"]}`,
+    when: nowStamp(),
+    meta: `NAY • ID ${lastPickedRow["id"]} • Re-roll`
+  });
+
+  toastMsg("Re-rolling 🎲");
+  closeModal();
+
+  await onRandomize(true);
+}
+
+/** =========================
+ *  SYNC
+ *  ========================= */
+function setSyncIndicator(text, timeText=""){
+  syncText.textContent = text;
+  syncTime.textContent = timeText ? `• ${timeText}` : "";
+}
+function saveLastSync(dateObj){ safeSet(KEY_LASTSYNC, dateObj.toISOString()); }
+function loadLastSync(){
+  const iso = safeGet(KEY_LASTSYNC, null);
+  if (!iso) return null;
+  const d = new Date(iso);
+  return isNaN(d.getTime()) ? null : d;
+}
+function reflectLastSync(){
+  const d = loadLastSync();
+  if (!d){
+    setSyncIndicator("Not synced", "");
+    return;
+  }
+  setSyncIndicator("Last synced", d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }));
+}
+
+async function syncFromSheet(){
+  if (!SHEET_CSV_URL || SHEET_CSV_URL.includes("PASTE_YOUR_PUBLISHED")){
+    toastMsg("Paste your published CSV URL first");
+    return;
+  }
+
+  setSyncIndicator("Syncing…", "");
+  try{
+    const url = SHEET_CSV_URL + (SHEET_CSV_URL.includes("?") ? "&" : "?") + "t=" + Date.now();
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) throw new Error("Fetch failed");
+    const csv = await res.text();
+
+    const newRows = csvToObjects(csv);
+    if (!newRows.length){
+      setSyncIndicator("Sheet empty", "");
+      toastMsg("Sheet is empty");
+      return;
+    }
+
+    rows = newRows;
+    safeSet(KEY_ROWS, rows);
+
+    initQuestionOptions();
+
+    const d = new Date();
+    saveLastSync(d);
+    setSyncIndicator("Last synced", d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }));
+
+    toastMsg(`Loaded ${rows.length} items ✅`);
+
+    updateFilterStatus();
+    updatePoolStatus();
+    renderHistory();
+
+    if (allAccepted()){
+      openExhaust();
+    }
+  } catch(e){
+    setSyncIndicator("Sync failed", "");
+    toastMsg("Couldn’t sync — check published CSV link");
+  }
+}
+
+/** =========================
+ *  ACTIONS
+ *  ========================= */
+async function onRandomize(isReroll=false){
+  if (animating) return;
+
+  if (!rows.length){
+    slotText.textContent = "Sync your list first (top right).";
+    return;
+  }
+
+  updateFilterStatus();
+
+  if (allAccepted()){
+    openExhaust();
+    return;
+  }
+
+  const picked = pickOneEligible();
+  if (!picked){
+    slotText.textContent = "No matches for those answers (or everything matching is already accepted).";
+    return;
+  }
+
+  const lastNayId = safeGet(KEY_LAST_NAY, null);
+  let eligible = getEligibleRows({excludeAccepted:true, excludeId:lastNayId || null});
+  if (!eligible.length && lastNayId){
+    eligible = getEligibleRows({excludeAccepted:true, excludeId:null});
+  }
+  const candidates = eligible.map(r => r["item"]).filter(Boolean);
+
+  slotLabel.textContent = isReroll ? "Re-roll" : "And the decision is…";
+  await slotAnimate(candidates, picked["item"]);
+  slotLabel.textContent = "Result";
+
+  const a = currentAnswers();
+  const meta = `Draw • ID ${picked["id"]} • ${a.category === "__any__" ? "Any category" : a.category} • ${a.location} • ${a.budget}`;
+  addHistory({ text: `🎲 ${picked["item"]}`, when: nowStamp(), meta });
+
+  openFinalResultModal(picked);
+  updatePoolStatus();
+}
+
+function onCopy(){
+  const text = slotText.textContent || "";
+  if (!text || text.includes("Sync your list")) return toastMsg("Nothing to copy yet");
+  navigator.clipboard?.writeText(text).then(() => toastMsg("Copied ✅")).catch(() => toastMsg("Copy failed"));
+}
+
+function onViewDetails(){
+  if (!lastPickedRow) return toastMsg("Pick something first 🙂");
+  openFinalResultModal(lastPickedRow);
+}
+
+function clearHistory(){
+  safeSet(KEY_HISTORY, []);
+  renderHistory();
+  toastMsg("History cleared 🧹");
+}
+
+function resetAccepted(){
+  safeSet(KEY_ACCEPTED, []);
+  safeSet(KEY_LAST_NAY, null);
+  toastMsg("Accepted reset ✅");
+  updatePoolStatus();
+  closeExhaust();
+}
+
+function resetEverything(){
+  safeSet(KEY_ACCEPTED, []);
+  safeSet(KEY_HISTORY, []);
+  safeSet(KEY_LASTSYNC, null);
+  safeSet(KEY_LASTPICK, null);
+  safeSet(KEY_LAST_NAY, null);
+  lastPickedRow = null;
+  slotText.textContent = "Sync your list, answer the questions, then tap “Randomize”";
+  slotLabel.textContent = "Result";
+  reflectLastSync();
+  renderHistory();
+  updatePoolStatus();
+  toastMsg("Everything reset 🧼");
+  closeExhaust();
+}
+
+/** =========================
+ *  INIT
+ *  ========================= */
+function init(){
+  initGate();
+
+  rows = safeGet(KEY_ROWS, []);
+  if (rows.length){
+    initQuestionOptions();
+  } else {
+    qCategory.innerHTML = `<option value="__any__">Any (Activity or Eat)</option>`;
+    qLocation.innerHTML = `<option value="either">Either</option><option value="dubai">Dubai</option><option value="outside dubai">Outside Dubai</option>`;
+  }
+
+  renderHistory();
+  reflectLastSync();
+  updateFilterStatus();
+  updatePoolStatus();
+
+  syncNowBtn.addEventListener("click", syncFromSheet);
+  resetAcceptedBtn.addEventListener("click", resetAccepted);
+  resetEverythingBtn.addEventListener("click", resetEverything);
+
+  randomizeBtn.addEventListener("click", () => onRandomize(false));
+  detailsBtn.addEventListener("click", onViewDetails);
+  copyBtn.addEventListener("click", onCopy);
+  clearHistoryBtn.addEventListener("click", clearHistory);
+
+  [qCategory, qLocation, qBudget].forEach(sel => {
+    sel.addEventListener("change", () => {
+      updateFilterStatus();
+      updatePoolStatus();
+    });
+  });
+
+  modalClose.addEventListener("click", () => modal.style.display = "none");
+  modal.addEventListener("click", (e) => { if (e.target === modal) modal.style.display = "none"; });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") modal.style.display = "none"; });
+
+  exhaustReset.addEventListener("click", resetAccepted);
+  exhaustNoReset.addEventListener("click", () => { closeExhaust(); toastMsg("Add new items to the sheet ✍️"); });
+  exhaust.addEventListener("click", (e) => { if (e.target === exhaust) closeExhaust(); });
+
+  if (rows.length && allAccepted()){
+    openExhaust();
+  }
+}
+
+init();
+</script>
+</body>
+</html>
